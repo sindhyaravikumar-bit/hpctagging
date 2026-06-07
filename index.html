@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrightClass × CBSE HPC – Capability Tagging Structure</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #1E293B; min-height: 100vh; }
+
+  /* ── Header ── */
+  .hdr { background: linear-gradient(135deg, #1E293B 0%, #334155 100%); color: white; padding: 20px 24px; border-bottom: 3px solid #E8521A; }
+  .hdr-inner { max-width: 1200px; margin: 0 auto; }
+  .hdr-badges { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+  .badge-orange { background: #E8521A; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .badge-ghost { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
+  .hdr h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .hdr p { font-size: 13px; color: #94A3B8; margin-top: 4px; }
+
+  /* ── Performance legend ── */
+  .perf-bar { background: #fff; border-bottom: 1px solid #E2E8F0; padding: 10px 24px; }
+  .perf-bar-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .perf-label { font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; }
+  .perf-item { display: flex; align-items: center; gap: 6px; }
+  .perf-code { border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 800; color: white; }
+  .perf-name { font-size: 12px; font-weight: 600; color: #374151; }
+  .perf-dash, .perf-desc { font-size: 11px; color: #64748B; }
+
+  /* ── Layout ── */
+  .layout { max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+  @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ── Sidebar ── */
+  .sidebar { background: white; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .sidebar-section-hdr { padding: 12px 16px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 1px; }
+  .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px; border: none; border-left: 3px solid transparent; background: white; cursor: pointer; text-align: left; transition: all 0.15s; }
+  .nav-btn:hover { background: #F8FAFC; }
+  .nav-btn.active { border-left-color: var(--subj-color); background: var(--subj-light); }
+  .nav-btn-icon { font-size: 16px; }
+  .nav-btn-label { font-size: 13px; font-weight: 500; color: #374151; }
+  .nav-btn.active .nav-btn-label { font-weight: 700; color: var(--subj-color); }
+  .nav-btn-meta { font-size: 11px; color: #94A3B8; }
+
+  /* ── Main content ── */
+  .main { min-width: 0; }
+  .subj-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .subj-icon { font-size: 28px; }
+  .subj-title { font-size: 20px; font-weight: 800; }
+  .subj-meta { font-size: 13px; color: #64748B; }
+  .subj-badge { margin-left: auto; border-radius: 6px; padding: 4px 12px; font-size: 12px; font-weight: 700; color: white; }
+
+  /* ── Goal card ── */
+  .goal-card { background: white; border-radius: 12px; border: 1px solid #E2E8F0; margin-bottom: 12px; overflow: hidden; }
+  .goal-btn { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 18px; border: none; background: white; cursor: pointer; text-align: left; transition: background 0.15s; }
+  .goal-btn:hover, .goal-btn.open { background: var(--subj-light); }
+  .goal-id-badge { border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 800; margin-top: 1px; white-space: nowrap; color: white; }
+  .goal-title { font-size: 15px; font-weight: 700; color: #1E293B; }
+  .goal-desc { font-size: 12px; color: #64748B; margin-top: 2px; }
+  .goal-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+  .goal-count-badge { background: #F1F5F9; border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 700; color: #475569; }
+  .goal-chevron { color: #94A3B8; font-size: 14px; transition: transform 0.2s; }
+  .goal-chevron.open { transform: rotate(180deg); }
+
+  /* ── Competency rows ── */
+  .comp-body { display: none; border-top: 2px solid var(--subj-color-20); }
+  .comp-body.open { display: block; }
+  .comp-row { }
+  .comp-header { display: flex; align-items: flex-start; gap: 10px; padding: 14px 18px 0; margin-bottom: 10px; }
+  .comp-id { border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .comp-text { font-size: 13px; font-weight: 500; color: #374151; line-height: 1.5; }
+  .comp-tags { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 18px 14px; }
+  .tag-box { background: #F8FAFC; border-radius: 8px; padding: 10px 12px; border: 1px solid #E2E8F0; }
+  .tag-box.lesson { background: var(--subj-light); border-color: var(--subj-color-20); }
+  .tag-box-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .tag-box.lesson .tag-box-label { color: var(--subj-color); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 600; }
+  .tag.lesson-tag { border: 1px solid var(--subj-color-30); color: var(--subj-color); background: transparent; }
+  .tag.assess-tag { background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569; }
+  .perf-levels-row { padding: 0 18px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .perf-levels-label { font-size: 11px; color: #94A3B8; font-weight: 600; }
+  .perf-lv { border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 700; color: white; }
+  .perf-term { font-size: 11px; color: #94A3B8; }
+  .comp-divider { height: 1px; background: #F1F5F9; margin: 0 18px; }
+
+  /* ── Cross-cutting ── */
+  .cc-note { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #92400E; }
+  .obs-list { background: white; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; margin-bottom: 16px; }
+  .obs-list-hdr { padding: 14px 18px; border-bottom: 2px solid var(--subj-color-20); }
+  .obs-list-title { font-size: 13px; font-weight: 700; }
+  .obs-list-sub { font-size: 12px; color: #64748B; margin-top: 2px; }
+  .obs-item { padding: 14px 18px; border-bottom: 1px solid #F1F5F9; display: flex; align-items: flex-start; gap: 12px; }
+  .obs-item:last-child { border-bottom: none; }
+  .obs-num { border-radius: 20px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: white; flex-shrink: 0; }
+  .obs-text { flex: 1; font-size: 13px; font-weight: 500; color: #374151; line-height: 1.5; }
+  .roc-row { display: flex; gap: 5px; flex-shrink: 0; }
+  .roc { border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: 700; }
+  .roc-r { background: #FEE2E2; color: #991B1B; }
+  .roc-o { background: #FEF3C7; color: #92400E; }
+  .roc-c { background: #D1FAE5; color: #065F46; }
+  .int-notes { background: white; border-radius: 12px; border: 1px solid #E2E8F0; padding: 18px; }
+  .int-notes-title { font-size: 14px; font-weight: 700; color: #1E293B; margin-bottom: 12px; }
+  .int-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .int-card { border-radius: 8px; padding: 12px; border: 1px solid var(--subj-color-20); background: var(--subj-light); }
+  .int-card-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .int-card-desc { font-size: 12px; color: #475569; line-height: 1.5; }
+
+  /* ── Footer stats ── */
+  .footer { background: #1E293B; color: white; padding: 20px 24px; margin-top: 20px; }
+  .footer-inner { max-width: 1200px; margin: 0 auto; }
+  .footer-title { font-size: 13px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .stat-card { background: rgba(255,255,255,0.05); border-radius: 8px; padding: 12px 16px; border-left: 3px solid #E8521A; }
+  .stat-val { font-size: 24px; font-weight: 900; color: #F8FAFC; }
+  .stat-label { font-size: 13px; font-weight: 600; color: #E2E8F0; }
+  .stat-sub { font-size: 11px; color: #64748B; margin-top: 2px; }
+
+  /* hidden panel management */
+  .panel { display: none; }
+  .panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-badges">
+      <span class="badge-orange">BrightClass × CBSE HPC</span>
+      <span class="badge-ghost">Middle Stage · Classes 6–8</span>
+    </div>
+    <h1>Capability Tagging Structure</h1>
+    <p>Complete lesson &amp; assessment tagging schema for all 8 subjects + cross-cutting domains · PARAKH / NCERT aligned</p>
+  </div>
+</div>
+
+<!-- Performance legend -->
+<div class="perf-bar">
+  <div class="perf-bar-inner">
+    <span class="perf-label">Performance Scale:</span>
+    <div class="perf-item">
+      <span class="perf-code" style="background:#EF4444">E</span>
+      <span class="perf-name">Exploring</span>
+      <span class="perf-dash">—</span>
+      <span class="perf-desc">Tries to achieve Competency with a lot of support...</span>
+    </div>
+    <div class="perf-item">
+      <span class="perf-code" style="background:#F59E0B">Pr</span>
+      <span class="perf-name">Progressing</span>
+      <span class="perf-dash">—</span>
+      <span class="perf-desc">Achieves Competency with occasional support...</span>
+    </div>
+    <div class="perf-item">
+      <span class="perf-code" style="background:#10B981">Ex</span>
+      <span class="perf-name">Excelling</span>
+      <span class="perf-dash">—</span>
+      <span class="perf-desc">Achieves Competency on his/her own.</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main layout -->
+<div class="layout">
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar"></div>
+
+  <!-- Content panels -->
+  <div class="main" id="main"></div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="footer-inner">
+    <div class="footer-title">Complete HPC Tagging Coverage</div>
+    <div class="stats-grid" id="stats-grid"></div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────────────
+const SUBJECTS = [
+  { id:"lang_r1", label:"Language R1", color:"#E8521A", lightColor:"#FFF3EE", icon:"📖", goals:[
+    { id:"CG-1", title:"Effective Communication", desc:"Develops capacity for effective communication using language skills for description, analysis and response", competencies:[
+      { id:"C1.1", text:"Identifies main points and summarises from careful listening or reading (news, reports, editorials)", lt:["Reading Comprehension","Listening Activity","News Article Analysis"], at:["MCQ","Summary Writing","Oral Quiz"] },
+      { id:"C1.2", text:"Listens to, plans and conducts different kinds of interviews (structured and unstructured)", lt:["Role Play","Interview Simulation","Video Lesson"], at:["Performance Task","Peer Assessment","Rubric-based Observation"] },
+      { id:"C1.3", text:"Raises probing questions about social experiences using open-ended/closed ended and formal/informal language", lt:["Discussion Activity","Case Study","Debate Lesson"], at:["Questioning Skills Rubric","Written Response","Discussion Participation"] },
+      { id:"C1.4", text:"Writes different kinds of letters, essays, and reports using appropriate style and registers for different audiences", lt:["Writing Workshop","Genre Study","Model Text Analysis"], at:["Writing Task","Portfolio","Peer Review"] },
+      { id:"C1.5", text:"Creates content for audio, visual or both, for different audiences and purposes", lt:["Multimedia Project","Podcast Lesson","Visual Storytelling"], at:["Project Submission","Presentation","Multimedia Rubric"] },
+    ]},
+    { id:"CG-2", title:"Literary & Cultural Heritage", desc:"Appreciates language and literary and cultural heritage, exploring various forms of literary devices", competencies:[
+      { id:"C2.1", text:"Identifies different forms of literature (prose, poetry, drama) and styles of writing from various cultures and time periods", lt:["Literature Survey","Comparative Reading","Cultural Text Study"], at:["MCQ","Short Answer","Literary Analysis"] },
+      { id:"C2.2", text:"Identifies literary devices (simile, metaphor, personification, hyperbole, alliteration, idioms, proverbs, riddles)", lt:["Device Identification Lesson","Poetry Analysis","Annotation Activity"], at:["Device Quiz","Text Annotation","Creative Writing with Devices"] },
+      { id:"C2.3", text:"Expresses ideas and critiques through speech and writing on various aspects of social and cultural surroundings", lt:["Opinion Writing","Cultural Critique","Debate"], at:["Essay","Oral Presentation","Reflective Writing"] },
+    ]},
+    { id:"CG-3", title:"Basic Linguistic Aspects", desc:"Develops ability to recognise basic linguistic aspects (word and sentence structure) and use them", competencies:[
+      { id:"C3.1", text:"Interprets basic linguistic aspects (rules): sentence structure, punctuation, tense, gender and parts of speech while reading and writing", lt:["Grammar Lesson","Sentence Analysis","Editing Activity"], at:["Grammar Quiz","Error Correction","Cloze Test"] },
+      { id:"C3.2", text:"Writes prose, poetry, and drama using appropriate style and language", lt:["Creative Writing Workshop","Genre Exploration","Model Writing"], at:["Creative Writing Task","Portfolio Piece","Peer Review"] },
+    ]},
+    { id:"CG-4", title:"Reading Reviews & References", desc:"Develops ability to write reviews and uses the library to find references", competencies:[
+      { id:"C4.1", text:"Reads, responds, and critically reviews books of varied genres (fiction and non-fiction)", lt:["Book Club Session","Book Review Lesson","Guided Reading"], at:["Book Review","Reading Response Journal","Comprehension Quiz"] },
+      { id:"C4.2", text:"Uses books and other media resources effectively to find references for projects and other activities", lt:["Research Skills Lesson","Library Session","Digital Resources Tour"], at:["Research Task","Bibliography Check","Project Proposal"] },
+    ]},
+    { id:"CG-5", title:"Language Appreciation", desc:"Develops appreciation for distinctive features of the language including alphabet, script, sounds, rhymes, puns, wordplays", competencies:[
+      { id:"C5.1", text:"Understands phonetics and script; the number of vowels and consonants and how they interact and are used", lt:["Phonetics Lesson","Script Study","Sound Pattern Activity"], at:["Phonetics Quiz","Sound Identification","Word Sorting"] },
+      { id:"C5.2", text:"Engages in use of puns, rhymes, alliteration and other wordplays in the language", lt:["Wordplay Workshop","Poetry Performance","Rhyme Activity"], at:["Creative Task","Performance Rubric","Word Game"] },
+      { id:"C5.3", text:"Becomes familiar with major word games: palindromes, spoonerisms, riddles, jokes, Antakshari, anagrams, crosswords", lt:["Word Games Session","Language Play Activity","Fun with Words Lesson"], at:["Game Performance","Puzzle Completion","Participation Rubric"] },
+    ]},
+  ]},
+  { id:"lang_r2", label:"Language R2", color:"#C2410C", lightColor:"#FFF7ED", icon:"📝", goals:[
+    { id:"CG-1", title:"Independent Reading Comprehension", desc:"Develops independent reading comprehension and summarising skills engaging with a variety of texts", competencies:[
+      { id:"C1.1", text:"Applies varied comprehension strategies (inference, prediction) to understand different texts", lt:["Comprehension Strategy Lesson","Inference Activity","Prediction Drill"], at:["Comprehension Quiz","Strategy Application Task","MCQ"] },
+      { id:"C1.2", text:"Identifies main points, summarises after careful reading and responds coherently", lt:["Summarising Lesson","Main Idea Activity","Reading Response"], at:["Summary Writing","Short Answer","Oral Response"] },
+      { id:"C1.3", text:"Identifies and appreciates the main idea in various texts", lt:["Main Idea Lesson","Text Analysis","Annotated Reading"], at:["Main Idea Quiz","Annotation Task","Written Response"] },
+      { id:"C1.4", text:"Shows interest in choosing and reading a variety of books", lt:["Independent Reading","Book Introduction","Genre Exploration"], at:["Reading Log","Book Choice Reflection","Reading Record"] },
+    ]},
+    { id:"CG-2", title:"Writing Skills", desc:"Attains ability to write about thoughts, feelings, experiences and social events", competencies:[
+      { id:"C2.1", text:"Uses writing strategies: sequencing ideas, identifying headings/sub-headings, forming paragraphs with clear beginning and ending", lt:["Paragraph Writing Lesson","Structure Workshop","Sequencing Activity"], at:["Structured Writing Task","Paragraph Rubric","Editing Exercise"] },
+      { id:"C2.2", text:"Expresses experiences, emotions and critiques on various aspects of surroundings in writing", lt:["Expressive Writing","Opinion Piece Lesson","Reflective Writing"], at:["Expressive Writing Task","Opinion Essay","Journal Entry"] },
+    ]},
+    { id:"CG-3", title:"Effective Communication (Writing)", desc:"Develops capacity for effective communication using language skills for questioning, describing and responding", competencies:[
+      { id:"C3.1", text:"Writes different kinds of letters and essays using appropriate style and registers for different audiences", lt:["Letter Writing Lesson","Formal vs Informal Writing","Essay Workshop"], at:["Letter Writing Task","Formal Essay","Style Check Rubric"] },
+    ]},
+    { id:"CG-4", title:"Literary Devices", desc:"Explores different literary devices and forms of literature", competencies:[
+      { id:"C4.1", text:"Identifies and appreciates different forms of literature (prose, poetry, drama)", lt:["Forms of Literature Lesson","Genre Study","Text Type Comparison"], at:["Genre Identification Quiz","Short Answer","Analysis Task"] },
+      { id:"C4.2", text:"Identifies literary devices (simile, metaphor, personification, hyperbole, alliteration) and uses them in writing", lt:["Literary Devices Lesson","Device Hunt Activity","Writing with Devices"], at:["Device Quiz","Creative Writing","Text Marking Task"] },
+    ]},
+    { id:"CG-5", title:"Grammar in Context", desc:"Develops ability to recognise basic linguistic aspects and uses them in oral and written expression", competencies:[
+      { id:"C5.1", text:"Uses appropriate grammar and structure in writing", lt:["Grammar in Context Lesson","Sentence Building","Error Analysis"], at:["Grammar Quiz","Editing Task","Cloze Test"] },
+    ]},
+  ]},
+  { id:"lang_r3", label:"Language R3", color:"#9A3412", lightColor:"#FEF2F2", icon:"💬", goals:[
+    { id:"CG-1", title:"Oral Communication", desc:"Develops effective communication skills for day-to-day interactions, oral expression, description and narration", competencies:[
+      { id:"C1.1", text:"Makes conversations relevant to the context", lt:["Conversation Practice","Role Play","Situational Dialogue"], at:["Oral Assessment","Role Play Rubric","Participation Score"] },
+      { id:"C1.2", text:"Listens to varied texts (stories, poems, conversations) and summarises core ideas", lt:["Listening Activity","Story Listening","Audio/Video Comprehension"], at:["Listening Quiz","Oral Summary","MCQ"] },
+      { id:"C1.3", text:"Makes oral presentations (class debates, short welcome notes, anchoring of small events, short speeches)", lt:["Speech Practice","Debate Lesson","Event Anchoring"], at:["Oral Presentation Rubric","Speech Assessment","Peer Evaluation"] },
+    ]},
+    { id:"CG-2", title:"Reading Fluency", desc:"Develops fluency and ability to comprehend what they read", competencies:[
+      { id:"C2.1", text:"Reads stories and passages with accuracy, fluency, appropriate pauses and intonation", lt:["Oral Reading Practice","Fluency Drill","Paired Reading"], at:["Reading Aloud Assessment","Fluency Rubric","Accuracy Check"] },
+      { id:"C2.2", text:"Comprehends meaning of stories, poems, conversations, posters and instructions; identifies main idea", lt:["Comprehension Lesson","Visual Text Reading","Poster Analysis"], at:["Comprehension Quiz","Main Idea Task","MCQ"] },
+    ]},
+    { id:"CG-3", title:"Written Expression", desc:"Develops ability to express their understanding, feelings, experiences and ideas in writing", competencies:[
+      { id:"C3.1", text:"Writes a paragraph to express understanding and experiences", lt:["Paragraph Writing Lesson","Guided Writing","Expression Activity"], at:["Paragraph Writing Task","Journal Entry","Writing Rubric"] },
+    ]},
+  ]},
+  { id:"mathematics", label:"Mathematics", color:"#1D4ED8", lightColor:"#EFF6FF", icon:"🔢", goals:[
+    { id:"CG-1", title:"Number Sense", desc:"Understands numbers and sets of numbers, looks for patterns and appreciates relationships between numbers", competencies:[
+      { id:"C1.1", text:"Develops sense for and ability to manipulate large whole numbers up to 20 digits; scientific notation using exponents and powers", lt:["Number System Lesson","Scientific Notation Activity","Place Value Exploration"], at:["MCQ","Problem Solving","Number Writing Quiz"] },
+      { id:"C1.2", text:"Discovers, identifies, and explores patterns in numbers; describes rules for multiples, powers of 3, prime numbers", lt:["Number Patterns Lesson","Sieve of Eratosthenes Activity","Pattern Discovery"], at:["Pattern Recognition Quiz","Fill in the Series","Problem Set"] },
+      { id:"C1.3", text:"Learns about inclusion of zero and negative quantities; arithmetic operations per Brahmagupta", lt:["Integers Lesson","Number Line Activity","Brahmagupta Study"], at:["Integer Quiz","Operations Problem Set","Error Correction"] },
+      { id:"C1.4", text:"Explores sets of numbers (whole, fractions, integers, rationals, reals) and visualises them on number line", lt:["Number Types Lesson","Number Line Activity","Classification Game"], at:["Classification Quiz","Number Line Task","MCQ"] },
+      { id:"C1.5", text:"Explores idea of percentage and applies it to solve problems", lt:["Percentage Lesson","Real Life Application","Word Problem Session"], at:["Percentage Quiz","Word Problems","Calculation Task"] },
+      { id:"C1.6", text:"Explores and applies fractions (as ratios and in decimal form) in daily-life situations", lt:["Fractions & Decimals Lesson","Real Life Fractions","Ratio Problems"], at:["Fraction Quiz","Word Problems","Daily Life Problems"] },
+    ]},
+    { id:"CG-2", title:"Algebra Fundamentals", desc:"Understands concepts of variable, constant, coefficient, expression, and one-variable equation", competencies:[
+      { id:"C2.1", text:"Understands equality between numerical expressions and learns to check arithmetical equations", lt:["Equations Introduction","Balance Scale Activity","Equality Lesson"], at:["True/False Quiz","Equation Checking","MCQ"] },
+      { id:"C2.2", text:"Extends representation of a number using a variable or algebraic expression", lt:["Algebra Introduction","Variable Concept Lesson","Expression Building"], at:["Expression Writing Quiz","Substitution Task","MCQ"] },
+      { id:"C2.3", text:"Forms algebraic expressions using variables, coefficients, and constants; manipulates through basic operations", lt:["Expression Formation Lesson","Simplification Activity","Like Terms Lesson"], at:["Expression Quiz","Simplification Problem Set","Error Correction"] },
+      { id:"C2.4", text:"Poses and solves linear equations to find value of unknown; puzzles and word problems", lt:["Linear Equations Lesson","Word Problem Solving","Puzzle Activity"], at:["Equation Solving Quiz","Word Problems","Puzzle Assessment"] },
+      { id:"C2.5", text:"Develops own methods to solve puzzles and problems using algebraic thinking", lt:["Problem Solving Session","Algebraic Thinking Exploration","Open-ended Task"], at:["Open Problem Task","Method Explanation","Presentation"] },
+    ]},
+    { id:"CG-3", title:"Geometry", desc:"Understands, formulates, and applies properties and theorems regarding simple geometric shapes (2D and 3D)", competencies:[
+      { id:"C3.1", text:"Describes, classifies, and understands relationships among different types of 2D and 3D shapes", lt:["Shapes Classification Lesson","3D Objects Activity","Shape Properties Study"], at:["Shape Classification Quiz","Properties MCQ","Fill in the Table"] },
+      { id:"C3.2", text:"Outlines properties of lines, angles, triangles, quadrilaterals, and polygons and applies them to solve related problems", lt:["Lines & Angles Lesson","Triangle Properties","Polygon Study"], at:["Properties Quiz","Problem Set","Proof-based Task"] },
+      { id:"C3.3", text:"Identifies attributes of 3D shapes; works hands-on with material to construct; uses 2D representations to solve problems", lt:["3D Shapes Hands-on Lesson","Net Building Activity","Visual Representation"], at:["3D Shapes Quiz","Construction Task","Problem Solving"] },
+      { id:"C3.4", text:"Draws and constructs geometric shapes with specified properties using compass and straightedge", lt:["Construction Lesson","Compass Activity","Geometry Drawing"], at:["Construction Assessment","Accuracy Rubric","Step-by-Step Check"] },
+      { id:"C3.5", text:"Understands congruence and similarity; identifies similar and congruent triangles", lt:["Congruence Lesson","Similarity Activity","Triangle Comparison"], at:["Congruence Quiz","Identification Task","Problem Set"] },
+    ]},
+    { id:"CG-4", title:"Mensuration", desc:"Develops understanding of perimeter and area for 2D shapes and uses them to solve day-to-day problems", competencies:[
+      { id:"C4.1", text:"Uses formulae for area of square, triangle, parallelogram, trapezium; strategies for composite 2D shapes", lt:["Area Formulae Lesson","Composite Shapes Activity","Real Life Application"], at:["Formula Quiz","Area Calculation Task","Word Problems"] },
+      { id:"C4.2", text:"Learns Baudhayana-Pythagoras theorem; discovers geometric proof using areas of squares on sides of right-angled triangle", lt:["Pythagoras Theorem Lesson","Visual Proof Activity","Sulba Sutras Study"], at:["Theorem Quiz","Proof Task","Application Problems"] },
+      { id:"C4.3", text:"Constructs various designs using tiling on a plane surface using different 2D shapes", lt:["Tessellation Lesson","Tiling Activity","Art in Math"], at:["Design Task","Creation Rubric","Pattern Assessment"] },
+      { id:"C4.4", text:"Develops familiarity with fractals; identifies and appreciates appearances in nature and art", lt:["Fractals Introduction","Nature Patterns Exploration","Art with Fractals"], at:["Identification Task","Observation Report","Creative Task"] },
+    ]},
+    { id:"CG-5", title:"Data Handling", desc:"Collects, organises, represents graphically and in tables, and interprets data from daily-life experiences", competencies:[
+      { id:"C5.1", text:"Collects, organises, and interprets data using measures of central tendencies: average/mean, mode, and median", lt:["Statistics Lesson","Data Collection Activity","Measures of Central Tendency"], at:["Statistics Quiz","Data Interpretation Task","Calculation Problem Set"] },
+      { id:"C5.2", text:"Selects, creates, and uses appropriate graphical representations (pictographs, bar graphs, histograms, line graphs, pie charts)", lt:["Graphs Lesson","Graph Drawing Activity","Data Visualization"], at:["Graph Drawing Task","Interpretation Quiz","Data Representation Assessment"] },
+    ]},
+    { id:"CG-6", title:"Mathematical Reasoning", desc:"Develops mathematical thinking and ability to communicate mathematical ideas logically and precisely", competencies:[
+      { id:"C6.1", text:"Applies both inductive and deductive logic to formulate definitions and conjectures; produces proofs", lt:["Mathematical Reasoning Lesson","Conjecture Activity","Proof Introduction"], at:["Reasoning Quiz","Proof Task","Conjecture Assessment"] },
+    ]},
+    { id:"CG-7", title:"Mathematical Creativity", desc:"Engages with puzzles and mathematical problems; develops own creative methods and strategies", competencies:[
+      { id:"C7.1", text:"Demonstrates creativity in discovering own solutions to puzzles; appreciates work of others", lt:["Puzzle Solving Session","Mathematical Creativity Lesson","Open Problem Activity"], at:["Puzzle Assessment","Creative Solution Rubric","Peer Appreciation Task"] },
+      { id:"C7.2", text:"Engages in and appreciates the artistry and aesthetics of puzzle-making and puzzle-solving", lt:["Puzzle Design Activity","Math Art Lesson","Aesthetic Exploration"], at:["Puzzle Design Assessment","Presentation","Reflection"] },
+    ]},
+    { id:"CG-8", title:"Computational Thinking", desc:"Develops basic skills and capacities of computational thinking: decomposition, pattern recognition, generalisation, abstraction, algorithms", competencies:[
+      { id:"C8.1", text:"Approaches problems using programmatic thinking techniques: iteration, symbolic representation, logical operations; reformulates as series of ordered steps", lt:["Algorithmic Thinking Lesson","Flowchart Activity","Step-by-Step Problem Solving"], at:["Algorithm Quiz","Flowchart Task","Step Ordering Activity"] },
+      { id:"C8.2", text:"Learns systematic counting and listing, systematic reasoning, iterative patterns; learns to evaluate algorithms for correctness, effectiveness, efficiency", lt:["Systematic Counting Lesson","Algorithm Evaluation","Pattern and Loop Activity"], at:["Algorithm Efficiency Quiz","Problem Set","Evaluation Task"] },
+    ]},
+    { id:"CG-9", title:"History of Mathematics", desc:"Knows and appreciates the development of mathematical ideas across civilisations; contributions of Indian and global mathematicians", competencies:[
+      { id:"C9.1", text:"Recognises how mathematical concepts evolved in different civilisations", lt:["Math History Lesson","Indian Mathematics Study","Civilisation Contributions"], at:["History Quiz","Short Answer","Timeline Task"] },
+      { id:"C9.2", text:"Knows contributions of Indian mathematicians: Baudhayana, Pingala, Aryabhata, Brahmagupta, Virahanka, Bhaskara, Ramanujan", lt:["Mathematician Biography Lesson","Contribution Study","Discovery Activity"], at:["Biography Quiz","Contribution Summary","MCQ"] },
+    ]},
+    { id:"CG-10", title:"Interdisciplinary Mathematics", desc:"Knows about and appreciates the interaction of Mathematics with each of their other school subjects", competencies:[
+      { id:"C10.1", text:"Recognises interaction of Mathematics with Science, Social Science, Visual Arts, Music, Vocational Education, and Sports", lt:["Interdisciplinary Activity","Math in Real Life Lesson","Cross-subject Project"], at:["Connection Quiz","Project Submission","Observation Task"] },
+    ]},
+  ]},
+  { id:"science", label:"Science", color:"#047857", lightColor:"#ECFDF5", icon:"🔬", goals:[
+    { id:"CG-1", title:"World of Matter", desc:"Explores the world of matter and its constituents, properties, and behaviour", competencies:[
+      { id:"C1.1", text:"Classifies matter based on observable physical properties (solid, liquid, gas, shape, volume, density, transparent, magnetic, conducting) and chemical properties", lt:["Matter Classification Lesson","Lab Activity","Observation Experiment"], at:["Classification Quiz","Lab Report","MCQ"] },
+      { id:"C1.2", text:"Describes physical and chemical changes in matter; uses particulate nature to represent properties and changes", lt:["Physical vs Chemical Change Lesson","Particle Model Activity","Change Experiment"], at:["Change Identification Quiz","Lab Report","Diagram Task"] },
+      { id:"C1.3", text:"Explains importance of measurement; measures physical properties (volume, weight, temperature, density) in standard and non-standard units", lt:["Measurement Lesson","Hands-on Measurement Lab","Standard vs Non-standard Units"], at:["Measurement Quiz","Lab Report","Calculation Task"] },
+      { id:"C1.4", text:"Observes and explains phenomena due to differences in pressure, temperature, and density (breathing, sinking-floating, water pumps, cooling, winds)", lt:["Pressure & Density Lesson","Demo Experiment","Phenomena Exploration"], at:["Concept Quiz","Observation Report","Explanation Task"] },
+    ]},
+    { id:"CG-2", title:"Physical World (Scientific & Mathematical)", desc:"Explores the physical world in scientific and mathematical terms", competencies:[
+      { id:"C2.1", text:"Describes one-dimensional motion (uniform, nonuniform, horizontal, vertical) using physical measurements and diagrammatic representations", lt:["Motion Lesson","Graph Plotting Activity","Motion Diagrams"], at:["Motion Quiz","Graph Interpretation","Problem Set"] },
+      { id:"C2.2", text:"Describes how electricity works through simple circuits; demonstrates heating and magnetic effects of electricity", lt:["Electricity & Circuits Lesson","Circuit Building Lab","Electromagnetism Activity"], at:["Circuit Quiz","Lab Report","Diagram Task"] },
+      { id:"C2.3", text:"Describes properties of a magnet (natural and artificial; Earth as a magnet)", lt:["Magnetism Lesson","Magnet Experiment","Earth's Magnetism Activity"], at:["Magnetism Quiz","Lab Report","MCQ"] },
+      { id:"C2.4", text:"Demonstrates rectilinear propagation of light; reflection, manipulation of light sources and objects; use of apparatus (plane and curved mirrors, pinhole camera, kaleidoscope, periscope)", lt:["Light Lesson","Optics Lab","Light Instruments Activity"], at:["Light Quiz","Lab Report","Diagram Task"] },
+      { id:"C2.5", text:"Observes and identifies celestial objects; explains their role in navigation, calendars, and phenomena (phases of moon, eclipse, life on earth)", lt:["Astronomy Lesson","Night Sky Observation Activity","Celestial Phenomena Study"], at:["Astronomy Quiz","Observation Report","MCQ"] },
+    ]},
+    { id:"CG-3", title:"Living World", desc:"Explores the living world in scientific terms", competencies:[
+      { id:"C3.1", text:"Describes diversity of living things in natural surroundings (insects, earthworms, birds, mammals, reptiles, spiders, diverse plants, fungi, microscopic organisms)", lt:["Biodiversity Lesson","Nature Walk Activity","Microorganism Study"], at:["Biodiversity Quiz","Observation Report","Classification Task"] },
+      { id:"C3.2", text:"Distinguishes characteristics of living organisms (nutrition, growth, respiration, response to stimuli, reproduction, excretion, cellular organisation) from non-living things", lt:["Characteristics of Life Lesson","Comparison Activity","Cellular Organisation Study"], at:["Characteristics Quiz","Compare & Contrast Task","MCQ"] },
+      { id:"C3.3", text:"Analyses patterns of relationships between living organisms and environments (dependence and response to each other)", lt:["Ecology Lesson","Food Web Activity","Ecosystem Study"], at:["Ecology Quiz","Food Web Task","Relationship Diagram"] },
+      { id:"C3.4", text:"Explains conditions suitable for sustaining life on Earth and other planets (atmosphere, temperature, pressure, light, properties of water)", lt:["Life Conditions Lesson","Astrobiology Introduction","Conditions Comparison"], at:["Life Conditions Quiz","Comparison Task","Short Answer"] },
+    ]},
+    { id:"CG-4", title:"Health, Hygiene & Well-being", desc:"Understands components of health, hygiene, and well-being", competencies:[
+      { id:"C4.1", text:"Undertakes nutrition-based analysis of food with reference to Indian culinary practices; explains effect of nutrition on health", lt:["Nutrition Lesson","Food Analysis Activity","Indian Diet Study"], at:["Nutrition Quiz","Food Analysis Task","Case Study"] },
+      { id:"C4.2", text:"Examines different dimensions of diversity of food sources, nutrients, climatic conditions, diets", lt:["Food Diversity Lesson","Nutrient Groups Activity","Climate and Diet Study"], at:["Diversity Quiz","Nutrient Table Task","MCQ"] },
+      { id:"C4.3", text:"Describes biological changes (growth, hormonal) during adolescence and measures to ensure well-being", lt:["Adolescence Lesson","Health & Well-being Discussion","Hormonal Changes Study"], at:["Adolescence Quiz","Reflective Journal","Short Answer"] },
+      { id:"C4.4", text:"Recognises and discusses substance abuse; views school as a safe space to raise these concerns", lt:["Substance Awareness Lesson","Discussion Activity","Safe Space Session"], at:["Awareness Quiz","Reflection Task","Group Discussion Rubric"] },
+    ]},
+    { id:"CG-5", title:"Science, Technology & Society", desc:"Understands interface of Science, Technology, and Society", competencies:[
+      { id:"C5.1", text:"Illustrates how Science and Technology improves quality of human life (health care, communication, transportation, food security, climate change mitigation, satellite applications) and harmful uses in history", lt:["Science & Society Lesson","Technology Impact Study","Historical Harmful Uses Discussion"], at:["Impact Quiz","Case Study Analysis","Short Answer"] },
+      { id:"C5.2", text:"Shares views on news and articles related to impact of Science or Technology on society", lt:["Current Affairs Discussion","News Analysis Activity","Science in Media Lesson"], at:["Discussion Rubric","Article Response","Opinion Writing"] },
+    ]},
+    { id:"CG-6", title:"Nature & Processes of Science", desc:"Explores nature and processes of Science through evolution of scientific knowledge and conducting scientific inquiry", competencies:[
+      { id:"C6.1", text:"Illustrates how scientific knowledge and ideas change over time; identifies scientific values inherent in evolution of science", lt:["History of Science Lesson","Scientific Revolution Study","Scientific Values Discussion"], at:["History Quiz","Short Answer","Reflection Task"] },
+      { id:"C6.2", text:"Formulates questions using scientific terminology; collects data as evidence through observation, simple experiments", lt:["Scientific Method Lesson","Observation Activity","Simple Experiment Design"], at:["Hypothesis Writing Task","Experiment Report","Question Formulation Quiz"] },
+    ]},
+    { id:"CG-7", title:"Scientific Communication", desc:"Communicates questions, observations, and conclusions related to Science", competencies:[
+      { id:"C7.1", text:"Uses scientific vocabulary to communicate Science accurately in oral, written, and visual representation forms", lt:["Scientific Vocabulary Lesson","Science Presentation","Visual Representation Activity"], at:["Vocabulary Quiz","Oral Presentation","Diagram Labelling"] },
+      { id:"C7.2", text:"Designs and builds simple models to demonstrate scientific concepts", lt:["Model Building Activity","Science Fair Preparation","Concept Demonstration"], at:["Model Rubric","Demonstration Assessment","Design Report"] },
+      { id:"C7.3", text:"Represents real world events and relationships through diagrams and simple mathematical representations", lt:["Diagram Drawing Lesson","Data Representation Activity","Math in Science"], at:["Diagram Task","Representation Quiz","Accuracy Rubric"] },
+    ]},
+    { id:"CG-8", title:"India's Scientific Contributions", desc:"Understands and appreciates contributions of India through history and in present times to the field of Science", competencies:[
+      { id:"C8.1", text:"Knows and explains significant contributions of India to all matters studied within curriculum in an integrated manner", lt:["Indian Scientists Lesson","Historical Contributions Study","Integrated Science-History"], at:["Contribution Quiz","Biography Task","Short Answer"] },
+    ]},
+    { id:"CG-9", title:"Current Scientific Frontiers", desc:"Develops awareness of most current discoveries, ideas, and frontiers in all areas of scientific knowledge", competencies:[
+      { id:"C9.1", text:"States concepts that represent most current understanding of the matter being studied", lt:["Current Science Lesson","News in Science Activity","Research Awareness Session"], at:["Current Awareness Quiz","Short Answer","Discussion Rubric"] },
+      { id:"C9.2", text:"States questions related to matters in the curriculum for which current scientific understanding is well recognised to be inadequate", lt:["Open Questions Lesson","Unanswered Questions Discussion","Science Frontiers Session"], at:["Question Formulation Task","Reflection","Class Discussion Rubric"] },
+    ]},
+  ]},
+  { id:"social_science", label:"Social Science", color:"#7C3AED", lightColor:"#F5F3FF", icon:"🌍", goals:[
+    { id:"CG-1", title:"Information Sources & Interpretation", desc:"Comprehends and interprets sources related to different aspects of human life and makes meaningful interpretations", competencies:[
+      { id:"C1.1", text:"Collects and interprets multiple sources of information (primary and secondary) to understand historical, cultural, geographical, and socio-political aspects", lt:["Source Analysis Lesson","Primary Source Activity","Map Work"], at:["Source Analysis Task","Interpretation Quiz","Map Reading Assessment"] },
+      { id:"C1.2", text:"Represents and analyses data related to human life in text, tables, charts, diagrams, and maps", lt:["Data Representation Lesson","Map Drawing Activity","Chart Analysis"], at:["Data Task","Map Quiz","Chart Interpretation"] },
+    ]},
+    { id:"CG-2", title:"Continuity & Change in Human Civilisations", desc:"Explores process of continuity and change in human civilisations through specific examples and historical episodes", competencies:[
+      { id:"C2.1", text:"Explains and analyses major changes in the past and their impact on society", lt:["Historical Change Lesson","Cause & Effect Activity","Timeline Study"], at:["Change Analysis Quiz","Essay","Timeline Task"] },
+      { id:"C2.2", text:"Recognises elements of continued prevalence of certain beliefs, relationships, practices, and activities in human society", lt:["Cultural Continuity Lesson","Traditions Study","Contemporary Connection"], at:["Continuity Quiz","Case Study","Short Answer"] },
+    ]},
+    { id:"CG-3", title:"Causes & Effects of Historical Events", desc:"Draws connections between causes and effects of different social and historical events", competencies:[
+      { id:"C3.1", text:"Analyses effect of various changes in early human society (nomadism to settled life, early civilisation, agriculture, food habits, construction, transport, pottery, metallurgy, family structures, socio-cultural beliefs)", lt:["Early Civilisation Lesson","Change Analysis Activity","Archaeological Evidence Study"], at:["Civilisation Quiz","Timeline Task","Cause & Effect Essay"] },
+      { id:"C3.2", text:"Identifies reasons behind harmony and conflict among social groups and communities in their region and globally", lt:["Conflict & Harmony Lesson","Case Study Activity","Global Perspectives Discussion"], at:["Conflict Analysis Quiz","Case Study Task","Short Answer"] },
+    ]},
+    { id:"CG-4", title:"Social, Cultural & Political Institutions", desc:"Understands functioning of social, cultural, and political institutions and their impact on society", competencies:[
+      { id:"C4.1", text:"Collects, organises and interprets information about social, cultural, economic, and political institutions in their vicinity and region", lt:["Institutions Lesson","Community Study","Local Government Activity"], at:["Institution Quiz","Research Task","Field Report"] },
+      { id:"C4.2", text:"Assesses the influence of social, cultural, and political institutions on individuals, groups, and society", lt:["Institution Impact Lesson","Case Study","Policy Analysis"], at:["Impact Analysis Quiz","Essay","Discussion Rubric"] },
+    ]},
+    { id:"CG-5", title:"Inequality & Prejudice", desc:"Understands various forms of inequality and prejudice in society", competencies:[
+      { id:"C5.1", text:"Identifies, explains, and raises questions about different forms of inequality, prejudice, and discrimination prevailing in family, locality, region, nation, and globally", lt:["Equality Lesson","Discrimination Case Study","Rights Discussion"], at:["Inequality Quiz","Case Study Analysis","Discussion Rubric"] },
+      { id:"C5.2", text:"Identifies efforts made at different levels through social, cultural, economic, and political mechanisms to address inequality, inclusion, and justice", lt:["Social Justice Lesson","Activism Study","Policy Analysis"], at:["Mechanism Quiz","Case Study","Short Answer"] },
+    ]},
+    { id:"CG-6", title:"Spatial Distribution & Environment", desc:"Understands spatial distribution of resources (local to global), conservation, interdependence between natural phenomena and human life", competencies:[
+      { id:"C6.1", text:"Explains key natural phenomena: climate, weather, ocean cycles, soil formation, flow of rivers and their spatial distribution", lt:["Natural Phenomena Lesson","Weather Study","River Systems Activity"], at:["Phenomena Quiz","Map Task","Explanation Task"] },
+      { id:"C6.2", text:"Identifies distribution of resources (water, agriculture, raw materials, services) across geographies", lt:["Resource Distribution Lesson","Map Activity","Resource Chart Study"], at:["Resource Quiz","Map Reading","Distribution Table"] },
+      { id:"C6.3", text:"Analyses Indian perspectives on conservation and sustainability; advocates importance in context of global climate change", lt:["Conservation Lesson","Climate Change Discussion","Indian Environmental Perspectives"], at:["Conservation Quiz","Opinion Essay","Case Study"] },
+      { id:"C6.4", text:"Correlates livelihoods with landforms, resources, and climatic conditions (local, regional, national, global contexts)", lt:["Livelihood & Environment Lesson","Case Study Activity","Regional Comparison"], at:["Livelihood Quiz","Case Study Analysis","Map Task"] },
+    ]},
+    { id:"CG-7", title:"Unity in Diversity – Bharatiya Identity", desc:"Appreciates importance and meaning of being Indian (Bharatiya) by understanding India's rich past and present", competencies:[
+      { id:"C7.1", text:"Explains India's unity in diversity: common cultural elements (languages, arts, philosophy, values, clothing, cuisines, traditions, festivals, trade, commerce, health practices, Ayurveda and yoga)", lt:["Indian Unity Lesson","Cultural Diversity Activity","Heritage Study"], at:["Diversity Quiz","Cultural Project","Short Answer"] },
+      { id:"C7.2", text:"Discovers topographical diversity of India (semi-arid zones, heavy rain areas, long coastal areas, snow-clad mountains, rich biodiversity)", lt:["India's Geography Lesson","Map Study","Topographical Activity"], at:["Geography Quiz","Map Task","Region Identification"] },
+      { id:"C7.3", text:"Appreciates India's tradition of inclusion across communities and social groups and its influence in vast parts of the world", lt:["Inclusion Lesson","India's Global Influence Study","Traditions & Influence Activity"], at:["Inclusion Quiz","Case Study","Short Answer"] },
+    ]},
+    { id:"CG-8", title:"Constitution & Democracy", desc:"Understands and appreciates the process of development of the Constitution of India and upholds importance for promoting democratic values", competencies:[
+      { id:"C8.1", text:"Understands need for a constitution in any country and India's specific deeper objectives", lt:["Constitution Lesson","Democracy Study","Preamble Activity"], at:["Constitution Quiz","Short Answer","Preamble Analysis"] },
+      { id:"C8.2", text:"Explains process of formation of Indian Constitution; understands ideas and ideals from Indian national movement and civilisational heritage", lt:["Constitution Formation Lesson","National Movement Study","Ideals Discussion"], at:["Formation Quiz","Timeline Task","Essay"] },
+      { id:"C8.3", text:"Explains working of three tiers of local self-government and appreciates significance for upholding democracy at grassroot level", lt:["Local Government Lesson","Panchayati Raj Study","Urban Local Bodies Activity"], at:["Government Quiz","Diagram Task","Case Study"] },
+    ]},
+    { id:"CG-9", title:"Economic Processes", desc:"Understands processes of economic activities (production, consumption, trade, commerce)", competencies:[
+      { id:"C9.1", text:"Explains key elements of trade and commerce (commodity, production, consumption, capital) and impact on individual life and society", lt:["Economics Lesson","Trade & Commerce Study","Real Life Economics Activity"], at:["Economics Quiz","Case Study","Short Answer"] },
+    ]},
+  ]},
+  { id:"arts_education", label:"Arts Education", color:"#DB2777", lightColor:"#FDF2F8", icon:"🎨", goals:[
+    { id:"CG-1", title:"Knowledge of Art Forms", desc:"Develops knowledge about various art forms of the region or state and develops artistic processes and skills", competencies:[
+      { id:"C1.1", text:"Demonstrates basic skills in arts they are exposed to; creates own variations (Mandana, alpana, kolam, aipan, Panchatantra stories, folk songs, folk dances)", lt:["Folk Art Lesson","Art Practice Session","Cultural Dance Activity"], at:["Art Portfolio","Performance Rubric","Creation Assessment"] },
+      { id:"C1.2", text:"Describes different materials, tools, and techniques used in local art forms; creates artwork using care (natural dyeing, Kalamkari, natural colours)", lt:["Art Materials Lesson","Hands-on Art Activity","Traditional Craft Session"], at:["Material Knowledge Quiz","Art Creation Rubric","Process Description"] },
+      { id:"C1.3", text:"Recognises multiple viewpoints and shares thoughts and feelings responding to arts and cultural practices from their region or state; interprets meanings and emotions", lt:["Art Appreciation Lesson","Performance Viewing","Cultural Response Activity"], at:["Art Response Essay","Appreciation Rubric","Reflection Task"] },
+    ]},
+  ]},
+  { id:"physical_education", label:"Physical Education", color:"#0891B2", lightColor:"#ECFEFF", icon:"⚽", goals:[
+    { id:"CG-1", title:"Movement & Motor Skills", desc:"Demonstrates intermediate body movements and motor skills to participate in different physical activities, games and sports", competencies:[
+      { id:"C1.1", text:"Develops power, speed, strength, balance, flexibility, judgment, and reflexes in motor movements (running, jumping, rolling, zig-zag movements, catching, moving object with precision)", lt:["Movement Skills Lesson","Circuit Training","Athletics Activity"], at:["Fitness Assessment","Skill Observation Rubric","Performance Task"] },
+      { id:"C1.2", text:"Demonstrates rhythmic movement skills (locomotor, non-locomotor): smoothly moving, balancing, and transferring weight with intentional changes in direction, speed, tempo and flow", lt:["Rhythmic Movement Lesson","Balance Activity","Dance/Gymnastics"], at:["Movement Rubric","Rhythmic Skill Assessment","Performance Observation"] },
+      { id:"C1.3", text:"Performs two or more fundamental movements at same time as receiving and passing the ball against a defender", lt:["Ball Skills Lesson","Game-based Activity","Coordination Drill"], at:["Skill Observation","Game Performance Rubric","Coordination Assessment"] },
+      { id:"C1.4", text:"Exhibits manipulation of space and equipment in context of a game", lt:["Space Awareness Lesson","Equipment Manipulation Activity","Modified Game"], at:["Game Play Observation","Space Use Assessment","Participation Rubric"] },
+      { id:"C1.5", text:"Recognises correct warm up and cool down exercises to avoid injuries and long-term effects", lt:["Warm Up & Cool Down Lesson","Injury Prevention Activity","Exercise Safety"], at:["Exercise Knowledge Quiz","Demonstration Assessment","Safety Rubric"] },
+      { id:"C1.6", text:"Works on strength, endurance, flexibility, and agility through exercising and training with and without apparatus", lt:["Fitness Training Lesson","Circuit Training","Apparatus Activity"], at:["Fitness Test","Training Log","Improvement Assessment"] },
+    ]},
+    { id:"CG-2", title:"Social Behaviour & Sensitivity", desc:"Exhibits sensitivity in their personal and social behaviour towards themselves and others", competencies:[
+      { id:"C2.1", text:"Reflects on their personal reactions during an interaction and activity with others", lt:["Reflection Activity","Social Interaction Lesson","Group Game"], at:["Reflection Journal","Self-Assessment","Observation Rubric"] },
+      { id:"C2.2", text:"Demonstrates supportive behaviour in helping others during emotional setbacks and physical injuries", lt:["First Aid Lesson","Empathy Activity","Team Support Session"], at:["First Aid Knowledge Quiz","Empathy Observation","Peer Support Rubric"] },
+      { id:"C2.3", text:"Creates and teaches the rules of game to others", lt:["Game Rules Lesson","Rule Creation Activity","Peer Teaching Session"], at:["Rule Knowledge Quiz","Teaching Rubric","Peer Feedback"] },
+      { id:"C2.4", text:"Creates and applies safety rules and protocols for physical activity", lt:["Safety Rules Lesson","Protocol Design Activity","Safety Drill"], at:["Safety Quiz","Protocol Assessment","Observation Rubric"] },
+      { id:"C2.5", text:"Puts larger interest of team first; treats individuals as equals; makes ethical decisions; takes responsibility for mistakes", lt:["Teamwork Lesson","Ethics in Sport Activity","Leadership Session"], at:["Teamwork Rubric","Ethical Decision Task","Self-Reflection"] },
+      { id:"C2.6", text:"Identifies characteristics of bullying and mental and sexual harassment; describes protocol to report to right person", lt:["Anti-Bullying Lesson","Safe Sport Session","Reporting Protocol Activity"], at:["Awareness Quiz","Protocol Knowledge Check","Role Play Assessment"] },
+    ]},
+    { id:"CG-3", title:"Strategic Physical Engagement", desc:"Demonstrates and practises physical movements, motor skills, social sensitivity, and mental engagement in physical activity", competencies:[
+      { id:"C3.1", text:"Designs multiple strategies for a game and chooses strategies according to the context", lt:["Game Strategy Lesson","Tactical Thinking Activity","Strategy Design Session"], at:["Strategy Design Task","Game Observation Rubric","Tactical Quiz"] },
+      { id:"C3.2", text:"Demonstrates calmness and courage in difficult situations", lt:["Mental Resilience Lesson","Challenging Activity","Mindfulness in Sport"], at:["Resilience Observation","Self-Assessment","Situation Response Task"] },
+    ]},
+    { id:"CG-4", title:"Personal Fitness Goals", desc:"Plans and achieves personal physical fitness goals with little help from teachers", competencies:[
+      { id:"C4.1", text:"Identifies physical activity and fitness goals such as improving a shot or breaking own 100 metre record", lt:["Goal Setting Lesson","Fitness Planning Activity","Personal Best Session"], at:["Goal Setting Task","Progress Tracking","Achievement Assessment"] },
+    ]},
+    { id:"CG-5", title:"Physical Activity & Social Connections", desc:"Learns connection between physical activity with health, enjoyment, challenge, expression, and social interaction", competencies:[
+      { id:"C5.1", text:"Discusses activities that bring personal satisfaction", lt:["Enjoyment in Sport Lesson","Activity Choice Discussion","Personal Preference Activity"], at:["Reflection Task","Discussion Rubric","Written Response"] },
+      { id:"C5.2", text:"Identifies different cultures with special reference to dance, physical activity, local games, and spaces to interact", lt:["Cultural Physical Activity Lesson","Traditional Games Session","Dance Cultures Activity"], at:["Cultural Awareness Quiz","Participation Rubric","Reflection Task"] },
+      { id:"C5.3", text:"Identifies relationship between rhythmic movement and aesthetic value", lt:["Aesthetics in Movement Lesson","Dance Appreciation Activity","Rhythmic Arts Connection"], at:["Aesthetic Appreciation Task","Reflection","Observation Rubric"] },
+    ]},
+  ]},
+  { id:"vocational_education", label:"Vocational Education", color:"#92400E", lightColor:"#FFFBEB", icon:"🛠️", goals:[
+    { id:"CG-1", title:"Basic Skills & Materials", desc:"Develops basic skills and allied knowledge of work and associated materials/procedures", competencies:[
+      { id:"C1.1", text:"Identifies and uses tools for practice", lt:["Tool Identification Lesson","Tools Handling Activity","Safety and Tools Session"], at:["Tool Identification Quiz","Hands-on Assessment","Safety Rubric"] },
+      { id:"C1.2", text:"Approaches tasks in a planned and systematic manner", lt:["Planning Lesson","Systematic Task Activity","Project Planning Session"], at:["Planning Rubric","Observation Task","Process Assessment"] },
+      { id:"C1.3", text:"Maintains and handles materials/equipment for the required activity", lt:["Materials Care Lesson","Equipment Maintenance Activity","Handling Demonstration"], at:["Maintenance Quiz","Handling Observation","Care Rubric"] },
+    ]},
+    { id:"CG-2", title:"Vocational Skills in the World of Work", desc:"Understands place and usefulness of vocational skills and vocations in the world of work", competencies:[
+      { id:"C2.1", text:"Describes contribution of vocation in the world of work", lt:["Career Awareness Lesson","Vocation Study","Guest Speaker Session"], at:["Career Quiz","Reflection Task","Short Answer"] },
+      { id:"C2.2", text:"Applies skills and knowledge learned in the area", lt:["Applied Skills Session","Practice Activity","Real-world Application Lesson"], at:["Skill Application Assessment","Portfolio","Observation Rubric"] },
+      { id:"C2.3", text:"Evaluates and quantifies the associated products or materials", lt:["Product Evaluation Lesson","Quality Assessment Activity","Measurement Task"], at:["Evaluation Quiz","Product Rubric","Quantification Task"] },
+    ]},
+    { id:"CG-3", title:"Values & Disposition in Work", desc:"Develops essential values/disposition while working across areas", competencies:[
+      { id:"C3.1", text:"Develops values/disposition: Attention to detail, Persistence and focus, Curiosity and creativity, Empathy and sensitivity, Collaboration and teamwork, Willingness to do physical work", lt:["Values in Work Lesson","Collaborative Project","Reflection Activity"], at:["Values Observation Rubric","Peer Assessment","Reflection Journal"] },
+    ]},
+    { id:"CG-4", title:"Applied Vocational Skills at Home", desc:"Develops basic skills and allied knowledge to run and contribute to home", competencies:[
+      { id:"C4.1", text:"Applies the acquired vocational skills and knowledge in a home setting", lt:["Home Application Lesson","Practical Home Task","Life Skills Session"], at:["Home Application Task","Life Skills Rubric","Reflection Report"] },
+    ]},
+  ]},
+];
+
+const CROSS_CUTTING = [
+  { id:"sel", label:"Socio-Emotional-Ethical Learning", color:"#0F766E", lightColor:"#F0FDFA", icon:"❤️",
+    scale:"Rarely / Occasionally / Consistently",
+    assessmentNote:"Filled by Class Teacher. Observed across all classes and activities.",
+    observations:[
+      "Demonstrates empathy towards peers, elders, animals and the environment",
+      "Builds positive relationships and collaborates effectively with peers and adults",
+      "Shows self-control by recognising one's feelings and choosing ways to deal with them",
+      "Demonstrates determination by working hard, even when faced with challenges or difficulties",
+      "Respects people from all cultural, social, religious, and ethnic backgrounds, demonstrating kindness and inclusion",
+      "Makes thoughtful choices by understanding right from wrong in different situations",
+      "Shows respect for the nation by valuing freedom, justice, and fairness in daily actions",
+      "Treats everyone with respect and kindness, values differences, and speaks/acts in ways that uphold dignity for all",
+    ],
+    intNotes:[
+      {icon:"📎", title:"Auto-tagging", desc:"BrightClass AI tags each lesson activity to relevant SEL/PLH indicators based on activity type (group work → collaboration; debate → expression)"},
+      {icon:"👁️", title:"Teacher Observation Logger", desc:"Simple 3-tap logging during or after class: indicator → student → level (R/O/C). No typing required."},
+      {icon:"📈", title:"Running Profile", desc:"System maintains a running cross-cutting profile per student updated each time teacher logs an observation across any subject."},
+      {icon:"📄", title:"Report Card Output", desc:"Both domains appear in the HPC report card with per-term consolidated ratings based on all logged observations."},
+    ]
+  },
+  { id:"plh", label:"Positive Learning Habits", color:"#6D28D9", lightColor:"#F5F3FF", icon:"🌱",
+    scale:"Rarely / Occasionally / Consistently",
+    assessmentNote:"Filled by Class Teacher. Embedded in all subject areas and daily classroom behaviour.",
+    observations:[
+      "Demonstrates ability to stay focused and shift attention thoughtfully based on classroom need",
+      "Asks questions to explore ideas, deepen understanding, and connect learning to real-world contexts",
+      "Expresses opinions and ideas in a clear, structured and respectful manner",
+      "Takes feedback constructively, persists through difficulties, and learns from mistakes",
+      "Engages in self-reflection to evaluate one's work and makes constructive changes to improve outcomes",
+      "Contributes meaningfully in group work, listens actively, and negotiates roles",
+      "Demonstrates self-discipline by staying focused, following school rules/routines, and managing distractions to support learning",
+      "Applies critical thinking skills to analyse information, evaluate perspectives, and make thoughtful, evidence-based decisions",
+    ],
+    intNotes:[
+      {icon:"📎", title:"Auto-tagging", desc:"BrightClass AI tags each lesson activity to relevant SEL/PLH indicators based on activity type (group work → collaboration; debate → expression)"},
+      {icon:"👁️", title:"Teacher Observation Logger", desc:"Simple 3-tap logging during or after class: indicator → student → level (R/O/C). No typing required."},
+      {icon:"📈", title:"Running Profile", desc:"System maintains a running cross-cutting profile per student updated each time teacher logs an observation across any subject."},
+      {icon:"📄", title:"Report Card Output", desc:"Both domains appear in the HPC report card with per-term consolidated ratings based on all logged observations."},
+    ]
+  },
+];
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────────
+function hex2rgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function setCSSVars(el, color, light) {
+  el.style.setProperty('--subj-color', color);
+  el.style.setProperty('--subj-light', light);
+  el.style.setProperty('--subj-color-20', hex2rgba(color, 0.12));
+  el.style.setProperty('--subj-color-30', hex2rgba(color, 0.30));
+}
+
+// ─── RENDER SIDEBAR ────────────────────────────────────────────────────────────
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  const allItems = [...SUBJECTS, ...CROSS_CUTTING];
+
+  // Subjects section
+  const sh = document.createElement('div');
+  sh.className = 'sidebar-section-hdr'; sh.textContent = 'Subjects'; sb.appendChild(sh);
+
+  SUBJECTS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.dataset.id = s.id;
+    btn.style.setProperty('--subj-color', s.color);
+    btn.style.setProperty('--subj-light', s.lightColor);
+    const totalComp = s.goals.reduce((a,g) => a + g.competencies.length, 0);
+    btn.innerHTML = `<span class="nav-btn-icon">${s.icon}</span><div><div class="nav-btn-label">${s.label}</div><div class="nav-btn-meta">${s.goals.length} CGs · ${totalComp} competencies</div></div>`;
+    btn.addEventListener('click', () => showPanel(s.id));
+    sb.appendChild(btn);
+  });
+
+  // Cross-cutting section
+  const ch = document.createElement('div');
+  ch.className = 'sidebar-section-hdr'; ch.textContent = 'Cross-Cutting'; sb.appendChild(ch);
+
+  CROSS_CUTTING.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.dataset.id = c.id;
+    btn.style.setProperty('--subj-color', c.color);
+    btn.style.setProperty('--subj-light', c.lightColor);
+    btn.innerHTML = `<span class="nav-btn-icon">${c.icon}</span><div><div class="nav-btn-label">${c.label}</div><div class="nav-btn-meta">${c.observations.length} indicators</div></div>`;
+    btn.addEventListener('click', () => showPanel(c.id));
+    sb.appendChild(btn);
+  });
+}
+
+// ─── RENDER PANELS ─────────────────────────────────────────────────────────────
+function buildPanels() {
+  const main = document.getElementById('main');
+
+  // Subject panels
+  SUBJECTS.forEach(s => {
+    const panel = document.createElement('div');
+    panel.className = 'panel'; panel.id = 'panel-' + s.id;
+    setCSSVars(panel, s.color, s.lightColor);
+
+    let html = `<div class="subj-header">
+      <span class="subj-icon">${s.icon}</span>
+      <div>
+        <div class="subj-title" style="color:${s.color}">${s.label}</div>
+        <div class="subj-meta">${s.goals.length} Curricular Goals · ${s.goals.reduce((a,g)=>a+g.competencies.length,0)} total competencies</div>
+      </div>
+      <span class="subj-badge" style="background:${s.color}">Tagging Type: CG → Competency</span>
+    </div>`;
+
+    s.goals.forEach((goal, gi) => {
+      const bodyId = `body-${s.id}-${gi}`;
+      const btnId  = `btn-${s.id}-${gi}`;
+      const chevId = `chev-${s.id}-${gi}`;
+      const totalComp = goal.competencies.length;
+
+      html += `<div class="goal-card">
+        <button class="goal-btn" id="${btnId}" onclick="toggleGoal('${bodyId}','${btnId}','${chevId}')">
+          <span class="goal-id-badge" style="background:${s.color}">${goal.id}</span>
+          <div style="flex:1">
+            <div class="goal-title">${goal.title}</div>
+            <div class="goal-desc">${goal.desc}</div>
+          </div>
+          <div class="goal-right">
+            <span class="goal-count-badge">${totalComp} indicators</span>
+            <span class="goal-chevron" id="${chevId}">▼</span>
+          </div>
+        </button>
+        <div class="comp-body" id="${bodyId}" style="--subj-color-20:${hex2rgba(s.color,0.12)}">`;
+
+      goal.competencies.forEach((comp, ci) => {
+        const isLast = ci === goal.competencies.length - 1;
+        html += `<div class="comp-row">
+          <div class="comp-header">
+            <span class="comp-id" style="background:${hex2rgba(s.color,0.12)};color:${s.color}">${comp.id}</span>
+            <span class="comp-text">${comp.text}</span>
+          </div>
+          <div class="comp-tags">
+            <div class="tag-box lesson" style="--subj-light:${s.lightColor};--subj-color:${s.color};--subj-color-20:${hex2rgba(s.color,0.12)}">
+              <div class="tag-box-label">📚 Lesson Tag Types</div>
+              <div class="tags">${comp.lt.map(t=>`<span class="tag lesson-tag" style="--subj-color:${s.color};--subj-color-30:${hex2rgba(s.color,0.30)}">${t}</span>`).join('')}</div>
+            </div>
+            <div class="tag-box">
+              <div class="tag-box-label">📊 Assessment Tag Types</div>
+              <div class="tags">${comp.at.map(t=>`<span class="tag assess-tag">${t}</span>`).join('')}</div>
+            </div>
+          </div>
+          <div class="perf-levels-row">
+            <span class="perf-levels-label">Assessed as:</span>
+            <span class="perf-lv" style="background:#EF4444">E — Exploring</span>
+            <span class="perf-lv" style="background:#F59E0B">Pr — Progressing</span>
+            <span class="perf-lv" style="background:#10B981">Ex — Excelling</span>
+            <span class="perf-term">per Term I &amp; Term II</span>
+          </div>
+          ${!isLast ? '<div class="comp-divider"></div>' : ''}
+        </div>`;
+      });
+
+      html += `</div></div>`;
+    });
+
+    panel.innerHTML = html;
+    main.appendChild(panel);
+  });
+
+  // Cross-cutting panels
+  CROSS_CUTTING.forEach(cc => {
+    const panel = document.createElement('div');
+    panel.className = 'panel'; panel.id = 'panel-' + cc.id;
+    setCSSVars(panel, cc.color, cc.lightColor);
+
+    let html = `<div class="subj-header">
+      <span class="subj-icon">${cc.icon}</span>
+      <div>
+        <div class="subj-title" style="color:${cc.color}">${cc.label}</div>
+        <div class="subj-meta">Cross-cutting domain · Filled by Class Teacher · ${cc.observations.length} indicators</div>
+      </div>
+      <span class="subj-badge" style="background:${cc.color}">Scale: ${cc.scale}</span>
+    </div>
+    <div class="cc-note">⚠️ <strong>Note:</strong> ${cc.assessmentNote} These are observational indicators — not subject-specific. In BrightClass, these are tagged to <strong>all lesson activity logs</strong> and tracked by the class teacher as a running behavioural profile across both terms.</div>
+    <div class="obs-list">
+      <div class="obs-list-hdr" style="--subj-light:${cc.lightColor};--subj-color-20:${hex2rgba(cc.color,0.12)};background:${cc.lightColor}">
+        <div class="obs-list-title" style="color:${cc.color}">Observation Indicators</div>
+        <div class="obs-list-sub">Each indicator is rated Rarely / Occasionally / Consistently per term by the class teacher</div>
+      </div>`;
+
+    cc.observations.forEach((obs, i) => {
+      const isLast = i === cc.observations.length - 1;
+      html += `<div class="obs-item" style="${!isLast ? 'border-bottom:1px solid #F1F5F9' : ''}">
+        <span class="obs-num" style="background:${cc.color}">${i+1}</span>
+        <span class="obs-text">${obs}</span>
+        <div class="roc-row">
+          <span class="roc roc-r">R</span>
+          <span class="roc roc-o">O</span>
+          <span class="roc roc-c">C</span>
+        </div>
+      </div>`;
+    });
+
+    html += `</div>
+    <div class="int-notes">
+      <div class="int-notes-title">BrightClass Integration Notes for this Domain</div>
+      <div class="int-grid">`;
+
+    cc.intNotes.forEach(n => {
+      html += `<div class="int-card" style="--subj-light:${cc.lightColor};--subj-color:${cc.color};--subj-color-20:${hex2rgba(cc.color,0.12)}">
+        <div class="int-card-title">${n.icon} <strong style="color:${cc.color}">${n.title}</strong></div>
+        <p class="int-card-desc">${n.desc}</p>
+      </div>`;
+    });
+
+    html += `</div></div>`;
+    panel.innerHTML = html;
+    main.appendChild(panel);
+  });
+}
+
+// ─── RENDER FOOTER STATS ───────────────────────────────────────────────────────
+function buildStats() {
+  const totalCGs = SUBJECTS.reduce((a,s) => a + s.goals.length, 0);
+  const totalComps = SUBJECTS.reduce((a,s) => a + s.goals.reduce((b,g) => b + g.competencies.length, 0), 0);
+  const totalCCObs = CROSS_CUTTING.reduce((a,c) => a + c.observations.length, 0);
+  const stats = [
+    { val: SUBJECTS.length, label: "Total Subjects", sub: "incl. 3 language streams" },
+    { val: totalCGs, label: "Curricular Goals", sub: "across all subjects" },
+    { val: totalComps, label: "Competency Indicators", sub: "lesson + assessment tagged" },
+    { val: CROSS_CUTTING.length, label: "Cross-cutting Domains", sub: totalCCObs + " total indicators" },
+    { val: "15+", label: "Assessment Types", sub: "MCQ, rubric, portfolio, oral, lab..." },
+    { val: 3, label: "Performance Levels", sub: "Exploring → Excelling (E/Pr/Ex)" },
+  ];
+  const grid = document.getElementById('stats-grid');
+  stats.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `<div class="stat-val">${s.val}</div><div class="stat-label">${s.label}</div><div class="stat-sub">${s.sub}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ─── NAVIGATION ────────────────────────────────────────────────────────────────
+let currentPanel = null;
+
+function showPanel(id) {
+  // hide previous
+  if (currentPanel) {
+    document.getElementById('panel-' + currentPanel).classList.remove('active');
+    const prevBtn = document.querySelector(`.nav-btn[data-id="${currentPanel}"]`);
+    if (prevBtn) prevBtn.classList.remove('active');
+  }
+  // show new
+  document.getElementById('panel-' + id).classList.add('active');
+  const btn = document.querySelector(`.nav-btn[data-id="${id}"]`);
+  if (btn) btn.classList.add('active');
+  currentPanel = id;
+}
+
+function toggleGoal(bodyId, btnId, chevId) {
+  const body = document.getElementById(bodyId);
+  const btn  = document.getElementById(btnId);
+  const chev = document.getElementById(chevId);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  btn.classList.toggle('open', !isOpen);
+  chev.classList.toggle('open', !isOpen);
+  chev.textContent = isOpen ? '▼' : '▲';
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────────
+buildSidebar();
+buildPanels();
+buildStats();
+showPanel(SUBJECTS[0].id);
+</script>
+</body>
+</html>
